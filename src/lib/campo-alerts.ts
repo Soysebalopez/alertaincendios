@@ -28,9 +28,24 @@
  * que antes llegaban; 15 MW es el punto medio. Si se cambian los satélites o
  * el radio, este número hay que volver a medirlo.
  *
+ * 🔴 DESDE EL 2026-12-28, A ≤ 12 KM ALCANZA CON 7 MW (decisión de Seba). Lo de
+ * arriba no cambia: esto se SUMA. El 27/12 se incendió un pastizal junto al
+ * autódromo de Bahía Blanca, a 9,4 km del centro, y no se avisó: NOAA-21 lo
+ * midió en 7,75 MW. Cerca de casa importa también un fuego más débil. Medido
+ * del 1/8 al 27/12/2026 con los archivos públicos de NOAA (NOAA-20 y NOAA-21),
+ * 78 ciudades, un aviso por incendio (total / Bahía / peor, Caucete):
+ *
+ *   sólo FRP > 15 a 20 km            → 212 /  2 / 24
+ *   además FRP > 7 a 12 km           → 372 /  4 / 35   ← ELEGIDO
+ *   además FRP > 5 a 12 km           → 483 /  8 / 43
+ *   además FRP > 3 a 12 km           → 644 / 13 / 55 (La Banda)
+ *
+ * El FRP que publica NASA FIRMS (el que usa producción) puede diferir un poco
+ * del de NOAA, y el caso del autódromo pasa por poco.
+ *
  * Un aviso que llega siempre deja de leerse, y en una alerta de incendio eso es
- * lo peor que puede pasar. Por eso el radio es chico y sólo pasan fuegos
- * intensos: casi toda la quema chica de rastrojo y basura queda afuera.
+ * lo peor que puede pasar. Por eso el radio es chico y el piso de potencia baja
+ * sólo muy cerca: casi toda la quema chica de rastrojo y basura queda afuera.
  *
  * Viene PRENDIDA para todos (`subscribers.campo_enabled`, default true) y cada
  * uno la puede apagar con /campo o desde el menú de preferencias.
@@ -48,6 +63,10 @@ import {
 export const CAMPO_RADIUS_KM = 20;
 /** Potencia mínima (MW): "fuego intenso". 15 desde el 1/10 (tres satélites; ver arriba). */
 export const CAMPO_MIN_FRP_MW = 15;
+/** Hasta esta distancia alcanza con un fuego más débil (28/12; ver arriba). */
+export const CAMPO_NEAR_RADIUS_KM = 12;
+/** Potencia mínima (MW) a ≤ `CAMPO_NEAR_RADIUS_KM`. */
+export const CAMPO_NEAR_MIN_FRP_MW = 7;
 /**
  * Un incendio = detecciones a ≤ 2 km en ≤ 24 h. Con esta unión se midieron los
  * volúmenes de arriba; avisar por detección los triplicaba. Desde el 1/10 el
@@ -74,11 +93,21 @@ export interface CampoSubscriber {
   campo_enabled?: boolean | null;
 }
 
-/** ¿Este foco es de la capa de campo? Fuera de bosque, intenso y no industrial. */
+/**
+ * ¿Este foco puede ser de la capa de campo? Fuera de bosque, no industrial y
+ * por encima del piso más bajo. No alcanza para avisar: la potencia que se pide
+ * depende de la distancia a cada persona (`alcanzaParaAvisar`).
+ */
 export function esFocoDeCampo(fire: CampoFire): boolean {
   if (fire.forestZone) return false; // lo avisa la capa de bosque, como siempre
-  if (!(fire.frp > CAMPO_MIN_FRP_MW)) return false;
+  if (!(fire.frp > CAMPO_NEAR_MIN_FRP_MW)) return false;
   return !isStaticHeatSource(fire.latitude, fire.longitude);
+}
+
+/** ¿Un fuego de esta potencia, a esta distancia, vale un aviso? */
+export function alcanzaParaAvisar(frp: number, distKm: number): boolean {
+  if (distKm <= CAMPO_NEAR_RADIUS_KM) return frp > CAMPO_NEAR_MIN_FRP_MW;
+  return distKm <= CAMPO_RADIUS_KM && frp > CAMPO_MIN_FRP_MW;
 }
 
 /**
@@ -95,7 +124,7 @@ export function selectCampoPairs<F extends CampoFire, S extends CampoSubscriber>
     for (const sub of subscribers) {
       if (sub.campo_enabled === false) continue;
       const distKm = haversineKm(sub.lat, sub.lng, fire.latitude, fire.longitude);
-      if (distKm <= CAMPO_RADIUS_KM) out.push({ fire, sub, distKm });
+      if (alcanzaParaAvisar(fire.frp, distKm)) out.push({ fire, sub, distKm });
     }
   }
   return out;

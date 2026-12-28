@@ -520,9 +520,10 @@ async function formatConfirmedFromPreliminary(
 
 /**
  * Capa "campo y pastizal" (Seba, 28/9): pastizal, campo, arbustal y quemas
- * FUERA de las zonas de bosque, a ≤ 20 km, sólo fuegos intensos, sin
- * industrias. Un aviso por INCIDENTE: si esta persona ya recibió uno de campo
- * a ≤ 2 km en las últimas 24 h, éste es el mismo incendio y no se repite.
+ * FUERA de las zonas de bosque, a ≤ 20 km, sólo fuegos intensos (a ≤ 12 km,
+ * desde el 28/12, también más débiles), sin industrias. Un aviso por INCIDENTE:
+ * si esta persona ya recibió uno de campo a ≤ 2 km en las últimas 24 h, éste es
+ * el mismo incendio y no se repite.
  *
  * Mismo lock que la de bosque (INSERT en `ai_alerted_fires`), con claves
  * prefijadas "c:" para no chocar con las suyas.

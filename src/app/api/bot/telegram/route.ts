@@ -411,7 +411,7 @@ async function handleCampoToggle(chatId: number) {
   await sendMessage(
     chatId,
     next
-      ? "🌾 Avisos de campo y pastizal <b>activados</b>.\n\nVas a recibir un aviso cuando haya un incendio intenso de pastizal, campo o una quema a menos de 20 km, fuera de las zonas de bosque." +
+      ? "🌾 Avisos de campo y pastizal <b>activados</b>.\n\nVas a recibir un aviso cuando haya un incendio intenso de pastizal, campo o una quema a menos de 20 km, fuera de las zonas de bosque. A menos de 12 km, también si es más débil." +
           FOOTER
       : "🌾 Avisos de campo y pastizal <b>desactivados</b>.\n\nSeguís recibiendo los avisos de incendios en zonas de bosque. Usá /campo otra vez para reactivarlos." +
           FOOTER
