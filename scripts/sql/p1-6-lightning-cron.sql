@@ -17,7 +17,7 @@
 SELECT cron.schedule(
   'lightning-alerts',
   '11,26,41,56 * * * *',
-  $$SELECT net.http_get('https://alertaincendios.vercel.app/api/lightning-alerts?secret=' || clara_cron_secret(), timeout_milliseconds := 60000)$$
+  $$SELECT net.http_get('https://alertaincendios.vercel.app/api/lightning-alerts', headers := jsonb_build_object('Authorization', 'Bearer ' || clara_cron_secret()), timeout_milliseconds := 60000)$$
 );
 
 -- Para revertir:

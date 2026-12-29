@@ -1,11 +1,10 @@
 -- WHI-545 — pg_cron schedule para sincronizar GOES-19 FDC cada 10 min.
 --
 -- Aplicar en Supabase SQL Editor (proyecto qmzuwnilehldvobjsbcs).
--- Antes de correr: configurar los Postgres parameters con los valores reales:
+-- Antes de correr: configurar el Postgres parameter con el valor real:
 --
 --   ALTER DATABASE postgres SET app.goes_sync_url
 --     = 'https://alertaincendios.vercel.app/api/goes-sync';
---   ALTER DATABASE postgres SET app.cron_secret = '<value of CRON_SECRET in Vercel>';
 --
 -- Después reconectar la sesión (los settings se aplican en nuevas conexiones).
 
@@ -17,11 +16,11 @@ LANGUAGE plpgsql
 AS $$
 DECLARE
   v_url    TEXT := current_setting('app.goes_sync_url', true);
-  v_secret TEXT := current_setting('app.cron_secret', true);
+  v_secret TEXT := clara_cron_secret();
   v_request_id BIGINT;
 BEGIN
   IF v_url IS NULL OR v_secret IS NULL THEN
-    RAISE EXCEPTION 'app.goes_sync_url or app.cron_secret not configured';
+    RAISE EXCEPTION 'app.goes_sync_url or clara_cron_secret() not configured';
   END IF;
 
   -- pg_net es async — devuelve un request_id que se puede consultar después
@@ -29,7 +28,8 @@ BEGIN
   -- alcanza con dispararlo y no esperar (el endpoint Python escribe directo
   -- a goes_preliminary).
   SELECT net.http_get(
-    url := v_url || '?secret=' || v_secret,
+    url := v_url,
+    headers := jsonb_build_object('Authorization', 'Bearer ' || v_secret),
     timeout_milliseconds := 60000
   ) INTO v_request_id;
 

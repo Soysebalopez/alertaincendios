@@ -16,14 +16,16 @@ select cron.schedule(
   'metar-sync',
   '10 * * * *',
   $$SELECT net.http_get(
-      'https://alertaincendios.vercel.app/api/metar-sync?secret=' || clara_cron_secret(),
+      'https://alertaincendios.vercel.app/api/metar-sync',
+      headers := jsonb_build_object('Authorization', 'Bearer ' || clara_cron_secret()),
       timeout_milliseconds := 30000
     )$$
 );
 
 -- 2. Menú del bot: una sola vez, no es un cron. Saca /soybombero y /dejarcuartel.
 select net.http_get(
-  'https://alertaincendios.vercel.app/api/bot/sync-commands?secret=' || clara_cron_secret(),
+  'https://alertaincendios.vercel.app/api/bot/sync-commands',
+  headers := jsonb_build_object('Authorization', 'Bearer ' || clara_cron_secret()),
   timeout_milliseconds := 30000
 );
 
@@ -34,7 +36,8 @@ select cron.schedule(
   'glm-sync',
   '*/5 * * * *',
   $$SELECT net.http_get(
-      'https://alertaincendios.vercel.app/api/glm-sync?secret=' || clara_cron_secret(),
+      'https://alertaincendios.vercel.app/api/glm-sync',
+      headers := jsonb_build_object('Authorization', 'Bearer ' || clara_cron_secret()),
       timeout_milliseconds := 120000
     )$$
 );

@@ -108,46 +108,22 @@ if (receivedToken !== expectedToken) return new Response("Unauthorized", { statu
 > congela en silencio. El monitor `fires-freshness-monitor` avisa por Telegram cuando
 > `fires_cache` deja de actualizarse (ver `scripts/sql/whi-firms-freshness-cron.sql`).
 
-### 3. CRON_SECRET (5 min)
+### 3. CRON_SECRET (15 min)
 
-Más involved porque está en 3 lugares: Vercel, Supabase pg_cron jobs, y crontab local.
+Los pasos y las consultas están en `scripts/sql/cron-secret-rotacion.sql`. Los jobs
+no se cortan porque Vercel acepta las dos claves durante el cambio:
 
-a. Generar un secret nuevo:
-   ```bash
-   openssl rand -hex 32
-   ```
+1. **Generar:** la base crea la clave nueva en `_clara_config.cron_secret_next`.
+2. **Vercel acepta las dos:** cargarla como `CRON_SECRET_NEXT` en Production y hacer Redeploy.
+3. **Probar** la clave nueva con un pedido: tiene que dar 200.
+4. **Los jobs pasan a la nueva:** `_clara_config.cron_secret` toma ese valor, y
+   `clara_cron_secret()` lo lee en la corrida siguiente.
+5. **Baja de la vieja:** en Vercel, `CRON_SECRET` toma el valor nuevo, se borra
+   `CRON_SECRET_NEXT` y se hace Redeploy. Si el crontab local sigue en uso, antes
+   actualizar `scripts/sync-fires.env`.
 
-b. Actualizar en Vercel:
-   - Settings → Environment Variables → `CRON_SECRET` → Edit → pegar nuevo
-   - Redeploy production
-
-c. Actualizar los 4 pg_cron jobs en Supabase (cada uno tiene el viejo embedded):
-   ```sql
-   -- Borrar viejos
-   SELECT cron.unschedule('fires-alerts');
-   SELECT cron.unschedule('goes-sync');
-   SELECT cron.unschedule('goes-alerts');
-   SELECT cron.unschedule('goes-dismissals');
-
-   -- Re-crear con el secret nuevo (NO commitear este SQL con el valor)
-   SELECT cron.schedule('fires-alerts', '4,19,34,49 * * * *',
-     $$SELECT net.http_get('https://alertaforestal.org/api/alerts?secret=<NEW>', timeout_milliseconds := 60000)$$);
-   SELECT cron.schedule('goes-sync', '5,15,25,35,45,55 * * * *',
-     $$SELECT net.http_get('https://alertaforestal.org/api/goes-sync?secret=<NEW>', timeout_milliseconds := 60000)$$);
-   SELECT cron.schedule('goes-alerts', '7,17,27,37,47,57 * * * *',
-     $$SELECT net.http_get('https://alertaforestal.org/api/goes-alerts?secret=<NEW>', timeout_milliseconds := 60000)$$);
-   SELECT cron.schedule('goes-dismissals', '0 12 * * *',
-     $$SELECT net.http_get('https://alertaforestal.org/api/goes-dismissals?secret=<NEW>', timeout_milliseconds := 60000)$$);
-   ```
-
-d. Actualizar crontab local (residencial):
-   ```bash
-   cp scripts/sync-fires.env.example scripts/sync-fires.env
-   chmod 600 scripts/sync-fires.env
-   # Editar y pegar el secret nuevo
-   ```
-
-e. Validar — esperá el próximo tick del cron en Supabase y revisá `net._http_response` por `status_code: 200`.
+Requiere que todos los jobs manden la clave en `Authorization: Bearer`
+(`scripts/sql/cron-auth-encabezado.sql`); el paso 4 frena si queda alguno sin pasar.
 
 ## Mejoras opcionales (no en este PR)
 

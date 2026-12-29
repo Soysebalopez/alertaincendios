@@ -9,8 +9,8 @@ WHI-907 part 6: after the full disk it also looks at the newest frame of each
 1-minute mesoscale sector (ABI-L2-FDCM). Only a sector covering Bahía Blanca
 is processed, and a mesoscale failure never breaks the full-disk run.
 
-URL: GET /api/goes-sync?secret=<CRON_SECRET>
-Auth: matches the existing CRON_SECRET pattern used by /api/alerts and /api/fires/sync.
+URL: GET /api/goes-sync
+Auth: `Authorization: Bearer <CRON_SECRET>` (see cron_auth).
 
 Env vars required:
   CRON_SECRET                 — same as the rest of CLARA
@@ -27,7 +27,6 @@ import math
 import os
 import tempfile
 import time
-import urllib.parse
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler
 from typing import Iterable
@@ -40,6 +39,7 @@ from botocore import UNSIGNED
 from botocore.client import Config
 from pyproj import Proj
 
+import cron_auth
 from argentina_geo import in_argentina
 from goes_mesoscale import coverage, selection
 
@@ -499,23 +499,11 @@ class handler(BaseHTTPRequestHandler):  # noqa: N801 — Vercel requires lowerca
         self.end_headers()
         self.wfile.write(json.dumps(body).encode("utf-8"))
 
-    def _is_authorized(self) -> bool:
-        expected = os.environ.get("CRON_SECRET")
-        if not expected:
-            return False
-        # Query param
-        parsed = urllib.parse.urlparse(self.path)
-        qs = urllib.parse.parse_qs(parsed.query)
-        if qs.get("secret", [None])[0] == expected:
-            return True
-        # Authorization: Bearer <secret>
-        auth_header = self.headers.get("Authorization", "") or ""
-        if auth_header.startswith("Bearer ") and auth_header[7:] == expected:
-            return True
-        return False
+    def log_request(self, code="-", size="-") -> None:
+        cron_auth.log_request(self, code, size)
 
     def do_GET(self):  # noqa: N802 — http.server convention
-        if not self._is_authorized():
+        if not cron_auth.is_authorized(self.path, self.headers):
             self._write_json(401, {"error": "Unauthorized"})
             return
         try:

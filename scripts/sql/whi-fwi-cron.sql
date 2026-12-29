@@ -13,7 +13,8 @@ select cron.schedule(
   'fire-danger-sync',
   '0 9 * * *',  -- 09:00 UTC = 06:00 ART, daily
   $$SELECT net.http_get(
-      'https://alertaincendios.vercel.app/api/fire-danger-sync?secret=' || clara_cron_secret(),
+      'https://alertaincendios.vercel.app/api/fire-danger-sync',
+      headers := jsonb_build_object('Authorization', 'Bearer ' || clara_cron_secret()),
       timeout_milliseconds := 290000
     )$$
 );
@@ -23,7 +24,8 @@ select cron.schedule(
 
 -- Trigger manually (idempotent — safe to re-run any time; on_conflict upserts):
 -- select net.http_get(
---   'https://alertaincendios.vercel.app/api/fire-danger-sync?secret=' || clara_cron_secret(),
+--   'https://alertaincendios.vercel.app/api/fire-danger-sync',
+--   headers := jsonb_build_object('Authorization', 'Bearer ' || clara_cron_secret()),
 --   timeout_milliseconds := 290000
 -- );
 

@@ -67,7 +67,8 @@ vi.mock("@/lib/supabase", () => ({ getSupabase: () => ({ from: (table: string) =
 import { GET } from "@/app/api/lightning-alerts/route";
 
 const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
-const request = () => new Request("https://x/api/lightning-alerts?secret=test-secret");
+const request = () => 
+  new Request("https://x/api/lightning-alerts", { headers: { authorization: "Bearer test-secret" } });
 const nearFlash = () => ({ flash_at: minutesAgo(4), lat: SUB.lat + 0.09, lng: SUB.lng }); // ~10 km
 
 beforeEach(() => {

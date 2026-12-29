@@ -25,7 +25,8 @@ BEGIN
   END IF;
 
   SELECT net.http_get(
-    url := v_url || '?secret=' || v_secret,
+    url := v_url,
+    headers := jsonb_build_object('Authorization', 'Bearer ' || v_secret),
     timeout_milliseconds := 30000
   ) INTO v_request_id;
 

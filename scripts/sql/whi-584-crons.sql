@@ -3,13 +3,12 @@
 -- Aplicar en Supabase SQL Editor (proyecto qmzuwnilehldvobjsbcs).
 
 -- Daily "falsa alarma" notifications a las 12:00 UTC (~09:00 ART)
--- ⚠️ Replace <CRON_SECRET> with the literal value from Vercel env before running.
--- Do NOT commit the populated SQL.
 SELECT cron.schedule(
   'goes-dismissals',
   '0 12 * * *',
   $$SELECT net.http_get(
-      'https://alertaincendios.vercel.app/api/goes-dismissals?secret=<CRON_SECRET>',
+      'https://alertaincendios.vercel.app/api/goes-dismissals',
+      headers := jsonb_build_object('Authorization', 'Bearer ' || clara_cron_secret()),
       timeout_milliseconds := 60000
     )$$
 );

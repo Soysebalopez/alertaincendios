@@ -24,11 +24,13 @@ Si las 5 cosas se ven, el deploy de WHI-547 está vivo.
 
 ### 1.1 — Disparar manualmente el cron
 
-Vía Supabase SQL Editor (necesita CRON_SECRET — está en Vercel env):
+Vía Supabase SQL Editor (el secret lo lee `clara_cron_secret()`, no hace falta copiarlo). Usar
+`alertaincendios.vercel.app`: el dominio propio redirige y pg_net no sigue redirecciones.
 
 ```sql
 SELECT net.http_get(
-  'https://alertaforestal.org/api/goes-sync?secret=<CRON_SECRET>',
+  'https://alertaincendios.vercel.app/api/goes-sync',
+  headers := jsonb_build_object('Authorization', 'Bearer ' || clara_cron_secret()),
   timeout_milliseconds := 60000
 ) AS request_id;
 ```
@@ -118,7 +120,8 @@ el campo `seen_in_scans` se va a llenar para focos reales.
 
 ```sql
 SELECT net.http_get(
-  'https://alertaforestal.org/api/goes-alerts?secret=<CRON_SECRET>',
+  'https://alertaincendios.vercel.app/api/goes-alerts',
+  headers := jsonb_build_object('Authorization', 'Bearer ' || clara_cron_secret()),
   timeout_milliseconds := 60000
 );
 ```
@@ -231,7 +234,7 @@ Output en `out/`. Tiempos esperados:
 ### 7.1 — Disparar manualmente el cron
 
 ```bash
-curl -s "https://alertaforestal.org/api/fire-danger-sync?secret=$CRON_SECRET" | python3 -m json.tool
+curl -s -H "Authorization: Bearer $CRON_SECRET" https://alertaincendios.vercel.app/api/fire-danger-sync | python3 -m json.tool
 ```
 
 **Forma esperada de la respuesta:**
@@ -291,7 +294,7 @@ ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now();
 Disparar el monitor (o esperar ≤15 min al pg_cron):
 
 ```bash
-curl "https://alertaforestal.org/api/monitor/fires-freshness?secret=$CRON_SECRET"
+curl -H "Authorization: Bearer $CRON_SECRET" https://alertaincendios.vercel.app/api/monitor/fires-freshness
 # → {"key":"alert_key_invalid","notified":true,...}
 ```
 

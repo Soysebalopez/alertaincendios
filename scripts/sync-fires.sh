@@ -26,13 +26,13 @@ fi
 SITE="${SITE_URL:-https://alertaincendios.vercel.app}"
 
 echo "[$(date)] Syncing fires..."
-SYNC_RESULT=$(curl -s "${SITE}/api/fires/sync?secret=${CRON_SECRET}")
+SYNC_RESULT=$(curl -s -H "Authorization: Bearer ${CRON_SECRET}" "${SITE}/api/fires/sync")
 echo "[$(date)] Sync: ${SYNC_RESULT}"
 
 echo "[$(date)] Running alerts..."
-ALERT_RESULT=$(curl -s "${SITE}/api/alerts?secret=${CRON_SECRET}")
+ALERT_RESULT=$(curl -s -H "Authorization: Bearer ${CRON_SECRET}" "${SITE}/api/alerts")
 echo "[$(date)] Alerts: ${ALERT_RESULT}"
 
 echo "[$(date)] Running lightning alerts..."
-LIGHTNING_RESULT=$(curl -s "${SITE}/api/lightning-alerts?secret=${CRON_SECRET}")
+LIGHTNING_RESULT=$(curl -s -H "Authorization: Bearer ${CRON_SECRET}" "${SITE}/api/lightning-alerts")
 echo "[$(date)] Lightning: ${LIGHTNING_RESULT}"

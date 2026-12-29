@@ -22,7 +22,9 @@ const fixture = readFileSync(path.join(__dirname, "fixtures", "metar-sazb.json")
 const fixtureRecords = JSON.parse(fixture) as unknown[];
 
 function request(secret?: string) {
-  return new Request(`https://x/api/metar-sync${secret ? `?secret=${secret}` : ""}`);
+  return new Request("https://x/api/metar-sync", {
+    headers: new Headers(secret ? [["authorization", `Bearer ${secret}`]] : []),
+  });
 }
 
 beforeEach(() => {
