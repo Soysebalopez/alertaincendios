@@ -30,7 +30,7 @@ import {
 /**
  * GET /api/alerts
  *
- * Cron endpoint — called by Vercel Cron or manually with ?secret=...
+ * Cron endpoint — called by pg_cron or manually with `Authorization: Bearer`
  * 1. Reads cached fires from Supabase
  * 2. For each fire, evaluates all subscribers (dispersion model)
  * 3. Sends Telegram alerts to affected subscribers

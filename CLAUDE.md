@@ -56,10 +56,10 @@ Alertas tempranas de incendios forestales en Argentina vía Telegram. El bot del
 - `/api/simulate` — POST, dispersión gaussiana (Pasquill-Gifford). Modelo de fuga de gas: **no usarlo para pastizal**
 - `/api/fire-projection?lat=X&lng=Y&confirmed=1&grass=1` — GeoJSON de un foco (WHI-907): sector de humo a sotavento (ancho medido según la fuerza del viento y la fuente, de ±25° a ±55°, hasta 3 h) y, si está confirmado, es de pastizal (`grass=1`: fuera de toda zona forestal; el mapa arma el pedido con `fireProjectionPath()`), es de noviembre a abril y aplica la regla CSIRO del 20%, isócronas del frente a +30/+60/+120/+180 min. Con viento de fallback (inventado) no dibuja nada y no se cachea; si no, cache 10 min
 - `/api/bot/telegram` — webhook Telegram
-- `/api/bot/sync-commands` — registra el menú nativo del bot (lo que Telegram muestra al tocar "/") vía `setMyCommands`. NO se deriva del webhook; re-ejecutar con `?secret=<CRON_SECRET>` cada vez que cambia la lista de comandos
+- `/api/bot/sync-commands` — registra el menú nativo del bot (lo que Telegram muestra al tocar "/") vía `setMyCommands`. NO se deriva del webhook; re-ejecutar con `Authorization: Bearer <CRON_SECRET>` cada vez que cambia la lista de comandos
 
 ### API Routes — Cron
-Autorización vía `isCronAuthorized()` en `src/lib/cron-auth.ts`: acepta el secret por `?secret=` (pg_cron + pg_net) o `Authorization: Bearer`, compara con `process.env.CRON_SECRET` con `timingSafeEqual`, fail-closed si la env no está seteada. (pg_cron lo lee de la DB vía `clara_cron_secret()` — ver Config.)
+Autorización vía `isCronAuthorized()` en `src/lib/cron-auth.ts`: `Authorization: Bearer` contra `CRON_SECRET` (y `CRON_SECRET_NEXT` durante una rotación), con `timingSafeEqual`, fail-closed si la env no está seteada. Gemelo para las funciones Python: `cron_auth/__init__.py`, que además saca la query string del registro de acceso. `?secret=` es la forma vieja: sigue andando sólo mientras queden jobs por pasar (`scripts/sql/cron-auth-encabezado.sql`) y cada uso deja un aviso `[cron-auth]` en los logs; no usarla en nada nuevo. (pg_cron lo lee de la DB vía `clara_cron_secret()` — ver Config.)
 - `/api/fires/sync` — manual FIRMS sync (IP residencial)
 - `/api/alerts` — FIRMS → Telegram, con confirmation upgrade si matchea preliminary GOES (<5km, <2h). Aplica el filtro forestal (ver Key Patterns).
 - `/api/goes-sync` — **Python** (`api/goes-sync.py`), descarga GOES-19 ABI-L2-FDCF, filtros, inserta en goes_preliminary, guarda stats en goes_sync_runs

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { isCronAuthorized } from "../lib/cron-auth";
 
 /**
@@ -9,6 +9,8 @@ import { isCronAuthorized } from "../lib/cron-auth";
  *  - Rechazar secrets incorrectos (incluso si comparten prefijo).
  *  - Rechazar secrets de length distinto SIN comparar byte por byte.
  *  - Fail-closed si la env var no está seteada.
+ *  - Aceptar CRON_SECRET_NEXT durante una rotación, sólo por encabezado.
+ *  - Avisar cada uso de la forma vieja sin escribir el valor.
  *
  * Si alguien re-introduce un `===` directo, el test sigue pasando para los
  * casos triviales — pero la inspección del código manual (más el comentario
@@ -31,6 +33,8 @@ describe("isCronAuthorized (H-03)", () => {
   });
   afterEach(() => {
     delete process.env.CRON_SECRET;
+    delete process.env.CRON_SECRET_NEXT;
+    vi.restoreAllMocks();
   });
 
   it("acepta secret correcto vía query", () => {
@@ -81,5 +85,44 @@ describe("isCronAuthorized (H-03)", () => {
     const headers = new Headers({ authorization: `bearer ${REAL_SECRET}` });
     const req = new Request(url, { headers });
     expect(isCronAuthorized(req)).toBe(true);
+  });
+
+  describe("rotación con CRON_SECRET_NEXT", () => {
+    const NEXT_SECRET = "el-que-viene-de-32-chars-largoYY";
+
+    it("por encabezado valen el actual y el que viene", () => {
+      process.env.CRON_SECRET_NEXT = NEXT_SECRET;
+      expect(isCronAuthorized(makeRequest({ bearer: REAL_SECRET }))).toBe(true);
+      expect(isCronAuthorized(makeRequest({ bearer: NEXT_SECRET }))).toBe(true);
+      expect(isCronAuthorized(makeRequest({ bearer: "otro" }))).toBe(false);
+    });
+
+    it("el que viene no vale por la dirección", () => {
+      process.env.CRON_SECRET_NEXT = NEXT_SECRET;
+      expect(isCronAuthorized(makeRequest({ secret: NEXT_SECRET }))).toBe(false);
+    });
+
+    it("sin la variable, o vacía, sólo vale el actual", () => {
+      expect(isCronAuthorized(makeRequest({ bearer: NEXT_SECRET }))).toBe(false);
+      process.env.CRON_SECRET_NEXT = " ";
+      expect(isCronAuthorized(makeRequest({ bearer: NEXT_SECRET }))).toBe(false);
+      expect(isCronAuthorized(makeRequest({ bearer: REAL_SECRET }))).toBe(true);
+    });
+  });
+
+  it("un salto de línea pegado en la variable no rompe el encabezado", () => {
+    process.env.CRON_SECRET = `${REAL_SECRET}\n`;
+    expect(isCronAuthorized(makeRequest({ bearer: REAL_SECRET }))).toBe(true);
+  });
+
+  it("la forma vieja avisa la ruta y nunca el valor; el encabezado no avisa", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    isCronAuthorized(makeRequest({ bearer: REAL_SECRET }));
+    expect(warn).not.toHaveBeenCalled();
+    isCronAuthorized(makeRequest({ secret: REAL_SECRET }));
+    expect(warn).toHaveBeenCalledTimes(1);
+    const line = String(warn.mock.calls[0][0]);
+    expect(line).toContain("/api/test");
+    expect(line).not.toContain(REAL_SECRET);
   });
 });

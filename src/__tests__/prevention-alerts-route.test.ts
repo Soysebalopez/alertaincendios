@@ -107,7 +107,7 @@ vi.mock("@/lib/cron-auth", () => ({ isCronAuthorized: () => true }));
 
 import { GET } from "@/app/api/prevention-alerts/route";
 
-function req() { return new Request("https://x/api/prevention-alerts?secret=ok"); }
+function req() { return new Request("https://x/api/prevention-alerts"); }
 
 beforeEach(() => {
   sendMessage.mockClear();

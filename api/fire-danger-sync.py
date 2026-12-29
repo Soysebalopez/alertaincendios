@@ -7,8 +7,8 @@ land grid point in one request, chain the FWI forward per point, aggregate the
 zone value as the p95 across points, classify, and persist the new per-point
 state + forecast rows to Supabase.
 
-URL: GET /api/fire-danger-sync?secret=<CRON_SECRET>
-Auth: same CRON_SECRET pattern as /api/goes-sync.
+URL: GET /api/fire-danger-sync
+Auth: `Authorization: Bearer <CRON_SECRET>` (see cron_auth).
 
 Env vars: CRON_SECRET, NEXT_PUBLIC_SUPABASE_URL (or SUPABASE_URL),
 SUPABASE_SERVICE_ROLE_KEY.
@@ -18,10 +18,10 @@ from __future__ import annotations
 import json
 import os
 import time
-import urllib.parse
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler
 
+import cron_auth
 from fire_danger import grids, openmeteo, supabase_io, spinup
 from fire_danger.pipeline import compute_zone_forecast_grid
 from fire_danger.zones import ZONES
@@ -90,19 +90,11 @@ class handler(BaseHTTPRequestHandler):  # noqa: N801 — Vercel requires lowerca
         self.end_headers()
         self.wfile.write(json.dumps(body).encode("utf-8"))
 
-    def _is_authorized(self) -> bool:
-        expected = os.environ.get("CRON_SECRET")
-        if not expected:
-            return False
-        parsed = urllib.parse.urlparse(self.path)
-        qs = urllib.parse.parse_qs(parsed.query)
-        if qs.get("secret", [None])[0] == expected:
-            return True
-        auth_header = self.headers.get("Authorization", "") or ""
-        return auth_header.startswith("Bearer ") and auth_header[7:] == expected
+    def log_request(self, code="-", size="-") -> None:
+        cron_auth.log_request(self, code, size)
 
     def do_GET(self):  # noqa: N802
-        if not self._is_authorized():
+        if not cron_auth.is_authorized(self.path, self.headers):
             self._write_json(401, {"error": "Unauthorized"})
             return
         try:

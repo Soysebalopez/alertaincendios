@@ -37,7 +37,8 @@ SELECT cron.schedule(
   'prevention-alerts',
   '30 9 * * *',
   $$SELECT net.http_get(
-      'https://alertaincendios.vercel.app/api/prevention-alerts?secret=' || clara_cron_secret(),
+      'https://alertaincendios.vercel.app/api/prevention-alerts',
+      headers := jsonb_build_object('Authorization', 'Bearer ' || clara_cron_secret()),
       timeout_milliseconds := 120000
     )$$
 );

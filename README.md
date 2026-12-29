@@ -109,13 +109,13 @@ Pg_cron daily ──► /api/goes-dismissals (hourly) ──► "falsa alarma" +
 | `/api/history?lat=X&lng=Y&pollutant=NO2&days=7` | GET | Público | Historial de contaminante |
 | `/api/simulate` | POST | Público | Dispersión gaussiana de humo |
 | `/api/bot/telegram` | POST | Webhook Telegram | Comandos del bot |
-| `/api/fires/sync?secret=...` | GET | CRON_SECRET | Sync FIRMS manual |
-| `/api/alerts?secret=...` | GET | CRON_SECRET | Cron: FIRMS → Telegram + confirmation upgrades |
-| `/api/goes-sync?secret=...` | GET | CRON_SECRET | **Python** — pipeline GOES |
-| `/api/goes-alerts?secret=...` | GET | CRON_SECRET | Cron: preliminary GOES → Telegram |
-| `/api/goes-dismissals?secret=...` | GET | CRON_SECRET | Cron: falsa alarma + purge |
-| `/api/lightning-alerts?secret=...` | GET | CRON_SECRET | Cron: tormenta seca |
-| `/api/fire-danger-sync?secret=...` | GET | CRON_SECRET | **Python** — cron diario FWI: fetcha Open-Meteo, encadena índice canadiense, persiste peligro por zona TDF |
+| `/api/fires/sync` | GET | CRON_SECRET | Sync FIRMS manual |
+| `/api/alerts` | GET | CRON_SECRET | Cron: FIRMS → Telegram + confirmation upgrades |
+| `/api/goes-sync` | GET | CRON_SECRET | **Python** — pipeline GOES |
+| `/api/goes-alerts` | GET | CRON_SECRET | Cron: preliminary GOES → Telegram |
+| `/api/goes-dismissals` | GET | CRON_SECRET | Cron: falsa alarma + purge |
+| `/api/lightning-alerts` | GET | CRON_SECRET | Cron: tormenta seca |
+| `/api/fire-danger-sync` | GET | CRON_SECRET | **Python** — cron diario FWI: fetcha Open-Meteo, encadena índice canadiense, persiste peligro por zona TDF |
 
 ## Pg_cron (Supabase)
 
@@ -144,7 +144,8 @@ Todo el scheduling corre en Postgres con `pg_cron` + `pg_net`. El secret se lee 
 | `SUPABASE_SERVICE_ROLE_KEY` | Vercel | Secret key (sb_secret_*) — server-side only |
 | `GROQ_API_KEY` | Vercel | API key de Groq |
 | `OPENWEATHER_API_KEY` | Vercel | Para lightning alerts (opcional, fallback Open-Meteo) |
-| `CRON_SECRET` | Vercel + Supabase `_clara_config` | Auth para endpoints de cron |
+| `CRON_SECRET` | Vercel + Supabase `_clara_config` | Auth para endpoints de cron (`Authorization: Bearer`) |
+| `CRON_SECRET_NEXT` | Vercel | Sólo durante una rotación de `CRON_SECRET` |
 | `MAP_KEY` (FIRMS) | `scripts/backfill.env` | Solo para correr backfill localmente |
 
 ## Desarrollo local

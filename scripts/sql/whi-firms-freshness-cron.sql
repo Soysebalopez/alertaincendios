@@ -8,7 +8,8 @@ select cron.schedule(
   'fires-freshness-monitor',
   '*/15 * * * *',
   $$SELECT net.http_get(
-      'https://alertaincendios.vercel.app/api/monitor/fires-freshness?secret=' || clara_cron_secret(),
+      'https://alertaincendios.vercel.app/api/monitor/fires-freshness',
+      headers := jsonb_build_object('Authorization', 'Bearer ' || clara_cron_secret()),
       timeout_milliseconds := 30000
     )$$
 );

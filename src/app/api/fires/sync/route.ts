@@ -3,13 +3,13 @@ import { syncFiresFromFirms } from "@/lib/firms";
 import { isCronAuthorized } from "@/lib/cron-auth";
 
 /**
- * GET /api/fires/sync?secret=...
+ * GET /api/fires/sync
  *
  * Fetches fire data from NASA FIRMS and caches in Supabase.
  * Must be called from a residential IP (FIRMS blocks datacenters).
  *
  * Call this every 15 min from your local machine or a non-blocked server:
- *   curl "https://yoursite.vercel.app/api/fires/sync?secret=YOUR_CRON_SECRET"
+ *   curl -H "Authorization: Bearer $CRON_SECRET" https://yoursite.vercel.app/api/fires/sync
  */
 export async function GET(request: Request) {
   if (!isCronAuthorized(request)) {

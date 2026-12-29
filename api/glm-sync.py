@@ -7,7 +7,8 @@ WINDOW_MINUTES, keeps good-quality flashes inside Argentina and upserts them
 into `lightning_flashes`. Until the migration is approved (checkpoint C2) the
 table does not exist: the endpoint answers 200 with skipped="table_missing".
 
-URL: GET /api/glm-sync?secret=<CRON_SECRET>
+URL: GET /api/glm-sync
+Auth: `Authorization: Bearer <CRON_SECRET>` (see cron_auth).
 Env vars: CRON_SECRET, NEXT_PUBLIC_SUPABASE_URL (or SUPABASE_URL),
 SUPABASE_SERVICE_ROLE_KEY.
 
@@ -16,12 +17,10 @@ only lists, downloads and writes.
 """
 from __future__ import annotations
 
-import hmac
 import json
 import os
 import tempfile
 import time
-import urllib.parse
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler
 
@@ -31,6 +30,7 @@ import xarray as xr
 from botocore import UNSIGNED
 from botocore.client import Config
 
+import cron_auth
 from glm import extract
 
 BUCKET = "noaa-goes19"
@@ -167,19 +167,11 @@ class handler(BaseHTTPRequestHandler):  # noqa: N801 — Vercel requires lowerca
         self.end_headers()
         self.wfile.write(json.dumps(body).encode("utf-8"))
 
-    def _is_authorized(self) -> bool:
-        expected = (os.environ.get("CRON_SECRET") or "").strip()
-        if not expected:
-            return False
-        query = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
-        candidates = [query.get("secret", [""])[0]]
-        auth = self.headers.get("Authorization", "") or ""
-        if auth.startswith("Bearer "):
-            candidates.append(auth[7:])
-        return any(c and hmac.compare_digest(c, expected) for c in candidates)
+    def log_request(self, code="-", size="-") -> None:
+        cron_auth.log_request(self, code, size)
 
     def do_GET(self):  # noqa: N802 — http.server convention
-        if not self._is_authorized():
+        if not cron_auth.is_authorized(self.path, self.headers):
             self._write_json(401, {"error": "Unauthorized"})
             return
         try:

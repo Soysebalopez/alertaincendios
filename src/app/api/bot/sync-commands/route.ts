@@ -3,7 +3,7 @@ import { isCronAuthorized } from "@/lib/cron-auth";
 import { setMyCommands, type BotCommand } from "@/lib/telegram";
 
 /**
- * GET /api/bot/sync-commands?secret=<CRON_SECRET>
+ * GET /api/bot/sync-commands  (Authorization: Bearer <CRON_SECRET>)
  *
  * Registra el menú nativo del bot (lo que Telegram muestra al tocar "/").
  * Ese menú se setea con setMyCommands y NO se deriva del webhook — por eso un
